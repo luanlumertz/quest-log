@@ -3,6 +3,33 @@ import { getAppEnvironment } from "./appEnvironment.js";
 export const SANDBOX_DATABASE_NAME = "quest_log_sandbox";
 export const SANDBOX_INACTIVITY_DAYS = 30;
 
+export function getSandboxCleanupFailureReason(error: unknown) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "P2028") {
+        return undefined;
+    }
+
+    // Use o detalhe apenas para classificar; nunca devolva mensagens ou metadados brutos.
+    const detail =
+        "meta" in error &&
+        error.meta !== null &&
+        typeof error.meta === "object" &&
+        "error" in error.meta &&
+        typeof error.meta.error === "string"
+            ? error.meta.error
+            : error.message;
+
+    if (/Unable to start a transaction in the given time frame/i.test(detail)) {
+        return "transaction_start_timeout";
+    }
+    if (/expired transaction|transaction.*(?:timeout|timed out)/i.test(detail)) {
+        return "transaction_timeout";
+    }
+    if (/Transaction already closed/i.test(detail)) {
+        return "transaction_closed";
+    }
+    return "transaction_api_error";
+}
+
 export function assertSandboxCleanupEnvironment() {
     if (getAppEnvironment() !== "sandbox") {
         throw new Error(

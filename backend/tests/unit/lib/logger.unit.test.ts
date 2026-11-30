@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { createLogger } from "../../../src/lib/logger.js";
+import { getSandboxCleanupFailureReason } from "../../../src/lib/sandboxCleanup.js";
 import { AppError } from "../../../src/errors/AppError.js";
 import { IntegrationError } from "../../../src/errors/IntegrationError.js";
 import { requestContext } from "../../../src/middlewares/requestContext.middleware.js";
@@ -21,6 +22,34 @@ function captureLogs() {
 }
 
 describe("logger", () => {
+    test("deve registrar o motivo da falha da limpeza sem expor o detalhe do Prisma", () => {
+        const { logger, lines } = captureLogs();
+        const error = Object.assign(new Error("postgresql://user:SENHA_PRIVADA@host/database"), {
+            code: "P2028",
+            meta: {
+                error: "Unable to start a transaction in the given time frame. SENHA_PRIVADA",
+            },
+        });
+
+        logger.error(
+            {
+                event: "sandbox.cleanup_failed",
+                stage: "cleanup",
+                reason: getSandboxCleanupFailureReason(error),
+                err: error,
+            },
+            "Limpeza do sandbox interrompida. Consulte a etapa, o tipo e o código do erro.",
+        );
+
+        const entry = JSON.parse(lines[0]!);
+        assert.equal(entry.reason, "transaction_start_timeout");
+        assert.equal(entry.err.code, "P2028");
+        assert.notInclude(lines.join(""), "SENHA_PRIVADA");
+        assert.notInclude(lines.join(""), "postgresql://");
+        assert.notProperty(entry.err, "meta");
+        assert.notProperty(entry.err, "message");
+    });
+
     for (const mode of ["development", "production"]) {
         test(`deve usar ${mode === "development" ? "formato legível no desenvolvimento" : "JSON em produção"} preservando a remoção de segredos`, () => {
             const output = execFileSync(

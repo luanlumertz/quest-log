@@ -197,6 +197,8 @@ Ele instala dependências, gera o cliente e compila com uma conexão fictícia d
 
 São elegíveis contas criadas há mais de 30 dias e com `lastActiveAt` anterior ao limite ou ausente. Como a execução é semanal, uma conta elegível pode aguardar quase sete dias pela próxima limpeza, considerando o calendário normal de execuções. A exclusão reavalia essas condições no banco e remove os dados pessoais relacionados por cascata. Jogos e plataformas compartilhados permanecem no catálogo.
 
+Antes de abrir a transação, o script executa `SELECT 1` para estabelecer a conexão e permitir a reativação do Neon. O workflow define `DATABASE_CONNECTION_TIMEOUT_MS=30000` somente na etapa de limpeza; sem essa variável, a conexão continua com o padrão de 5 segundos. A limpeza aguarda até 30 segundos para iniciar a transação e até 60 segundos para executá-la. As demais transações mantêm os limites padrão do Prisma.
+
 O [script](../backend/src/scripts/cleanupSandbox.ts) imprime `mode`, `database`, `inactivityDays`, `cutoff`, `candidates` e `deleted`. Também escreve um resumo na execução do GitHub Actions com modo, prazo, corte e quantidades. A configuração atual usa o modo de exclusão; acionar o workflow manualmente também usa `--execute`.
 
 O comando do backend aceita `--dry-run` para somente conferir e `--execute` para excluir, exigindo em ambos o ambiente sandbox. O workflow atual não oferece um seletor de modo no acionamento manual. A limpeza acessa o banco diretamente e não precisa manter uma requisição HTTP aberta na API do Render.

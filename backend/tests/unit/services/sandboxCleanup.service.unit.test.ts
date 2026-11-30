@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { prisma } from "../../../src/lib/prisma.js";
 import {
     assertSandboxCleanupEnvironment,
+    getSandboxCleanupFailureReason,
     parseSandboxCleanupArguments,
 } from "../../../src/lib/sandboxCleanup.js";
 import * as repository from "../../../src/repositories/sandboxCleanup.repository.js";
@@ -55,6 +56,10 @@ describe("Limpeza de contas exclusiva do sandbox", () => {
         const result = await cleanupInactiveSandboxUsers({ execute: true });
 
         expect(result).toMatchObject({ mode: "execute", candidates: 2, deleted: 1 });
+        expect(runInTransaction).toHaveBeenCalledWith(expect.any(Function), {
+            maxWait: 30_000,
+            timeout: 60_000,
+        });
         expect(repository.deleteInactiveSandboxUsers).toHaveBeenCalledWith(
             expect.any(Date),
             prisma,
@@ -125,6 +130,41 @@ describe("Limpeza de contas exclusiva do sandbox", () => {
         "deve rejeitar argumentos ambíguos ou desconhecidos: %j",
         (...args) => {
             expect(() => parseSandboxCleanupArguments(args)).toThrow("A exclusão exige --execute");
+        },
+    );
+});
+
+describe("Diagnóstico seguro da transação de limpeza", () => {
+    test.each([
+        ["Unable to start a transaction in the given time frame.", "transaction_start_timeout"],
+        [
+            "Transaction already closed: A commit cannot be executed on an expired transaction.",
+            "transaction_timeout",
+        ],
+        ["Transaction already closed: Transaction is no longer valid.", "transaction_closed"],
+        ["Detalhe desconhecido com credenciais privadas", "transaction_api_error"],
+    ])("deve classificar o detalhe sem devolvê-lo: %s", (detail, expected) => {
+        const error = Object.assign(new Error("Falha Prisma"), {
+            code: "P2028",
+            meta: { error: detail },
+        });
+
+        expect(getSandboxCleanupFailureReason(error)).toBe(expected);
+    });
+
+    test("deve usar a mensagem quando o Prisma não fornece metadados", () => {
+        const error = Object.assign(
+            new Error("Transaction already closed: An expired transaction cannot commit."),
+            { code: "P2028", meta: null },
+        );
+
+        expect(getSandboxCleanupFailureReason(error)).toBe("transaction_timeout");
+    });
+
+    test.each([new Error("Falha de rede"), { code: "P2028", password: "segredo" }, null])(
+        "não deve classificar outros erros nem objetos arbitrários",
+        (error) => {
+            expect(getSandboxCleanupFailureReason(error)).toBeUndefined();
         },
     );
 });

@@ -52,6 +52,7 @@ jobs:
             - name: Excluir contas com mais de 30 dias sem atividade
               env:
                   DATABASE_URL: ${{ secrets.SANDBOX_DATABASE_URL }}
+                  DATABASE_CONNECTION_TIMEOUT_MS: 30000
               run: |
                   if [ -z "$DATABASE_URL" ]; then
                       echo "::error::Cadastre o segredo SANDBOX_DATABASE_URL com a conexão exclusiva do sandbox."
