@@ -154,6 +154,8 @@ Uma falha na recuperação pode ser registrada depois da resposta `202`, pois o 
 
 O resultado bem-sucedido da limpeza do sandbox é impresso diretamente como JSON pelo script, com `mode`, `database`, `inactivityDays`, `cutoff`, `candidates` e `deleted`. Ele não recebe o envelope padrão de Pino nem um evento `sandbox.cleanup_completed`. No GitHub Actions, o script também produz um resumo. Veja a [operação da limpeza](../../docs/deployment.md#limpeza-de-contas-do-sandbox).
 
+Em falhas, `stage=connect` identifica a consulta inicial de conexão; `stage=cleanup` identifica a execução da limpeza. Para erros Prisma `P2028`, `reason` classifica o detalhe como `transaction_start_timeout`, `transaction_timeout`, `transaction_closed` ou `transaction_api_error` (quando o detalhe não é reconhecido). Mensagens e metadados brutos do Prisma continuam omitidos.
+
 ## Campos e dados sensíveis
 
 A configuração aplica duas formas de tratamento:

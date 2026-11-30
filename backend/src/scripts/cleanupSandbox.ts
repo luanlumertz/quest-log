@@ -1,5 +1,6 @@
 import {
     assertSandboxCleanupEnvironment,
+    getSandboxCleanupFailureReason,
     parseSandboxCleanupArguments,
 } from "../lib/sandboxCleanup.js";
 import { logger } from "../lib/logger.js";
@@ -16,6 +17,10 @@ async function main() {
     const { prisma } = await import("../lib/prisma.js");
 
     try {
+        // A primeira consulta pode precisar reativar o Neon; espere fora da transação.
+        stage = "connect";
+        await prisma.$queryRaw`SELECT 1`;
+
         stage = "load-cleanup";
         const { cleanupInactiveSandboxUsers } =
             await import("../services/sandboxCleanup.service.js");
@@ -55,7 +60,12 @@ async function main() {
 void main().catch((error: unknown) => {
     // O serializer existente preserva tipo/código e omite mensagens brutas e credenciais.
     logger.error(
-        { event: "sandbox.cleanup_failed", stage, err: error },
+        {
+            event: "sandbox.cleanup_failed",
+            stage,
+            reason: getSandboxCleanupFailureReason(error),
+            err: error,
+        },
         "Limpeza do sandbox interrompida. Consulte a etapa, o tipo e o código do erro.",
     );
     process.exitCode = 1;
