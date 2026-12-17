@@ -6,10 +6,8 @@ const responseSchema = z.object({ messageId: z.string().min(1) });
 
 export async function sendBrevoEmail({ to, subject, text, html }: SendEmailOptions) {
     const apiKey = process.env.BREVO_API_KEY;
-    const email = process.env.BREVO_SENDER_EMAIL;
-    const name = process.env.BREVO_SENDER_NAME || "QuestLog";
 
-    if (!apiKey || !email) {
+    if (!apiKey) {
         throw new IntegrationError("Configuração Brevo incompleta", {
             service: "brevo",
             operation: "send",
@@ -59,7 +57,10 @@ export async function sendBrevoEmail({ to, subject, text, html }: SendEmailOptio
                 Accept: "application/json",
             },
             body: JSON.stringify({
-                sender: { name, email },
+                sender: {
+                    name: "QuestLog",
+                    email: "notificacoes.dev@outlook.com",
+                },
                 to: [{ email: to }],
                 subject,
                 textContent: text,

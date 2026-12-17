@@ -17,8 +17,6 @@ const message = {
 describe("sendBrevoEmail", () => {
     beforeEach(() => {
         vi.stubEnv("BREVO_API_KEY", "chave-ficticia");
-        vi.stubEnv("BREVO_SENDER_EMAIL", "questlog@example.com");
-        vi.stubEnv("BREVO_SENDER_NAME", "QuestLog");
         vi.stubEnv("FRONTEND_URL", "https://questlog.example.com");
         vi.stubEnv("EMAIL_LOGO_URL", undefined);
     });
@@ -29,6 +27,8 @@ describe("sendBrevoEmail", () => {
     });
 
     test("deve enviar por HTTPS com autenticação, texto, HTML e logo pública", async () => {
+        vi.stubEnv("BREVO_SENDER_EMAIL", "questlog@example.com");
+        vi.stubEnv("BREVO_SENDER_NAME", "Nome antigo");
         const fetchMock = mockFetchResponse({ messageId: "<email-aceito>" }, 201);
 
         await sendBrevoEmail(message);
@@ -45,7 +45,7 @@ describe("sendBrevoEmail", () => {
 
         const body = JSON.parse(options?.body as string);
         assert.deepEqual(body, {
-            sender: { name: "QuestLog", email: "questlog@example.com" },
+            sender: { name: "QuestLog", email: "notificacoes.dev@outlook.com" },
             to: [{ email: message.to }],
             subject: message.subject,
             textContent: message.text,
@@ -79,7 +79,6 @@ describe("sendBrevoEmail", () => {
     );
 
     test("deve aceitar envio somente em texto sem exigir URL de logo", async () => {
-        vi.stubEnv("BREVO_SENDER_NAME", "");
         vi.stubEnv("FRONTEND_URL", "");
         const fetchMock = mockFetchResponse({ messageId: "<email-aceito>" }, 201);
 
@@ -87,20 +86,16 @@ describe("sendBrevoEmail", () => {
 
         const body = JSON.parse(fetchMock.mock.calls[0]![1]?.body as string);
         assert.notProperty(body, "htmlContent");
-        assert.equal(body.sender.name, "QuestLog");
     });
 
-    test.each(["BREVO_API_KEY", "BREVO_SENDER_EMAIL"])(
-        "deve rejeitar configuração sem %s",
-        async (field) => {
-            vi.stubEnv(field, "");
-            const fetchMock = mockFetchResponse({ messageId: "<email>" });
+    test("deve rejeitar configuração sem BREVO_API_KEY", async () => {
+        vi.stubEnv("BREVO_API_KEY", "");
+        const fetchMock = mockFetchResponse({ messageId: "<email>" });
 
-            await expect(sendBrevoEmail(message)).rejects.toThrow("Configuração Brevo incompleta");
+        await expect(sendBrevoEmail(message)).rejects.toThrow("Configuração Brevo incompleta");
 
-            assert.equal(fetchMock.mock.calls.length, 0);
-        },
-    );
+        assert.equal(fetchMock.mock.calls.length, 0);
+    });
 
     test.each(["", "http://localhost:5173"])(
         "deve impedir logo sem endereço HTTPS público: %s",

@@ -115,10 +115,10 @@ O [servidor](../backend/src/server.ts) usa `PORT` fornecida pelo ambiente antes 
 | `TRUST_PROXY_HOPS`        | Valor conferido para a cadeia de proxies dessa instalação.                     | Valor conferido para a cadeia de proxies dessa instalação.                       |
 | `EMAIL_PROVIDER`          | `brevo`.                                                                       | `brevo`.                                                                         |
 | `BREVO_API_KEY`           | Chave da conta de envio usada pela produção.                                   | Chave destinada ao sandbox.                                                      |
-| `BREVO_SENDER_EMAIL`      | Remetente habilitado na conta de envio.                                        | Remetente habilitado na conta de envio.                                          |
-| `BREVO_SENDER_NAME`       | `QuestLog` ou nome de exibição configurado.                                    | Nome de exibição configurado para a demonstração.                                |
 | `EMAIL_LOGO_URL`          | Opcional; sem ela, a imagem é buscada a partir de `FRONTEND_URL`.              | Configure a URL HTTPS da imagem pública do frontend.                             |
 | `LOG_LEVEL`               | Opcional; padrão `info`.                                                       | Opcional; padrão `info`.                                                         |
+
+O backend envia `QuestLog <notificacoes.dev@outlook.com>` como remetente em cada chamada à API da Brevo.
 
 No sandbox, a logo pode usar `https://quest-log-omega-jade.vercel.app/favicon/android-chrome-192x192.png`, conforme o exemplo de ambiente. Isso evita procurar a imagem no serviço da API, que não hospeda os favicons do frontend.
 
